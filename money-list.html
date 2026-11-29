@@ -64,6 +64,7 @@
   <div class="wrap" style="text-align:center; padding-bottom:0;">
     <h1 style="font-size:2.6rem; margin:0 auto 4px; max-width:none;" id="money-list-titolo">Golf &amp; Friends</h1>
     <p id="money-list-stagione" style="font-size:1.5rem; font-weight:600; color: var(--ink); margin:0;"></p>
+    <p id="money-list-periodo" style="font-size:0.85rem; font-weight:500; color: var(--ink-soft); margin:4px 0 0;"></p>
   </div>
 </header>
 
@@ -96,7 +97,8 @@
 <script>
 (async function () {
   document.getElementById("money-list-titolo").textContent = "Golf & Friends";
-  document.getElementById("money-list-stagione").textContent = `Season ${new Date().getFullYear()}`;
+  document.getElementById("money-list-stagione").textContent = "WINTER EDITION";
+  document.getElementById("money-list-periodo").textContent = "28 novembre 2026 – 27 febbraio 2027";
   const dataCompleta = await loadData();
   // Nuova stagione (Winter Season): mostriamo solo le gare da questa data in
   // poi. Le gare precedenti restano salvate su Firestore e consultabili
