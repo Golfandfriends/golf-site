@@ -28,7 +28,7 @@
 <title>Galleria — Golf & Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=62">
+<link rel="stylesheet" href="css/style.css?v=63">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -71,6 +71,14 @@
   <div class="grid grid-3" id="galleria-container"></div>
 </main>
 
+<div class="gallery-lightbox-overlay" id="gallery-lightbox" hidden>
+  <div class="gallery-lightbox-content">
+    <button type="button" class="gallery-lightbox-close" id="gallery-lightbox-close" aria-label="Chiudi">&times;</button>
+    <h3 id="gallery-lightbox-title"></h3>
+    <div class="gallery-lightbox-grid" id="gallery-lightbox-grid"></div>
+  </div>
+</div>
+
 <footer class="site-footer">
   <div class="wrap">
     <span>Golf & Friends — sito del gruppo, gestito tra amici.</span>
@@ -90,13 +98,22 @@
   }
 
   container.innerHTML = data.galleria
-    .map((item) => {
+    .map((item, indice) => {
+      // Se la voce ha un "album" di altre foto (item.fotoExtra, caricate dal
+      // pannello admin insieme alla foto di copertina), mostriamo anche un
+      // pulsante che apre tutte le altre foto in una finestra (lightbox),
+      // invece di affollare la griglia con una tile per ogni foto.
+      const haAlbum = Array.isArray(item.fotoExtra) && item.fotoExtra.length > 0;
+      const bottoneAlbum = haAlbum
+        ? `<button type="button" class="gallery-view-all-btn" data-gallery-index="${indice}">Vedi tutte le foto (${item.fotoExtra.length})</button>`
+        : "";
       if (item.foto) {
         return `
     <div class="gallery-tile" style="background-image:url('${item.foto}'); background-size:cover; background-position:center;">
       <div class="txt">
         <h3>${item.titolo}</h3>
         <p>${item.descrizione}</p>
+        ${bottoneAlbum}
       </div>
     </div>`;
       }
@@ -105,10 +122,44 @@
       <div class="txt">
         <h3>${item.titolo}</h3>
         <p>${item.descrizione}</p>
+        ${bottoneAlbum}
       </div>
     </div>`;
     })
     .join("");
+
+  // ---- Lightbox "Vedi tutte le foto" ----
+  const lightbox = document.getElementById("gallery-lightbox");
+  const lightboxTitle = document.getElementById("gallery-lightbox-title");
+  const lightboxGrid = document.getElementById("gallery-lightbox-grid");
+  const lightboxClose = document.getElementById("gallery-lightbox-close");
+
+  function apriLightbox(item) {
+    lightboxTitle.textContent = item.titolo || "";
+    lightboxGrid.innerHTML = item.fotoExtra
+      .map((url) => `<img src="${url}" alt="" loading="lazy">`)
+      .join("");
+    lightbox.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function chiudiLightbox() {
+    lightbox.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  container.querySelectorAll(".gallery-view-all-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = data.galleria[Number(btn.dataset.galleryIndex)];
+      if (item && Array.isArray(item.fotoExtra)) apriLightbox(item);
+    });
+  });
+  lightboxClose.addEventListener("click", chiudiLightbox);
+  lightbox.addEventListener("click", (e) => {
+    if (e.target === lightbox) chiudiLightbox();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !lightbox.hidden) chiudiLightbox();
+  });
 })();
 </script>
 </body>

@@ -6,7 +6,7 @@
 <title>Pannello Admin — Golf & Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=62">
+<link rel="stylesheet" href="css/style.css?v=63">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -444,6 +444,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .gallery-album-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: var(--blue-tint);
+    color: var(--ink-soft);
+    border-radius: 999px;
+    vertical-align: middle;
+  }
 
   /* ---------- Elimina gara / evento ---------- */
   .danger-outline {
@@ -842,6 +853,12 @@
             <div class="gallery-preview-wrap" id="galleria-preview-wrap" hidden>
               <img id="galleria-preview-img" alt="Anteprima">
             </div>
+            <label for="new-galleria-extra-files" style="margin-top:14px;">Altre foto (facoltativo)</label>
+            <input type="file" id="new-galleria-extra-files" accept="image/*" multiple>
+            <p class="muted" id="galleria-extra-count" style="font-size:0.78rem; margin:6px 0 0;"></p>
+            <p class="muted" style="font-size:0.78rem; margin:4px 0 0;">
+              Se selezioni anche altre foto, sulla Galleria pubblica la foto sopra farà da copertina con un pulsante "Vedi tutte le foto" per vedere anche queste.
+            </p>
             <div class="error-msg" id="add-galleria-error"></div>
             <button type="button" class="btn btn-primary" id="add-galleria-save" style="width:100%; margin-top:12px;">Carica foto</button>
           </div>
@@ -994,6 +1011,8 @@
   const newGalleriaTitolo = document.getElementById("new-galleria-titolo");
   const newGalleriaDescrizione = document.getElementById("new-galleria-descrizione");
   const newGalleriaFile = document.getElementById("new-galleria-file");
+  const newGalleriaExtraFiles = document.getElementById("new-galleria-extra-files");
+  const galleriaExtraCount = document.getElementById("galleria-extra-count");
   const galleriaPreviewWrap = document.getElementById("galleria-preview-wrap");
   const galleriaPreviewImg = document.getElementById("galleria-preview-img");
   const addGalleriaError = document.getElementById("add-galleria-error");
@@ -2229,6 +2248,17 @@
       descEl.className = "gdesc";
       descEl.textContent = item.descrizione || "";
       info.appendChild(titleEl);
+      // Il badge va aggiunto FUORI da titleEl: .pname (riusata dalla lista
+      // Giocatori) ha white-space:nowrap + text-overflow:ellipsis, quindi un
+      // badge annidato lì dentro sparirebbe insieme al testo tagliato sui
+      // titoli lunghi. Come elemento fratello, invece, va semplicemente a
+      // capo sulla riga successiva senza essere troncato.
+      if (Array.isArray(item.fotoExtra) && item.fotoExtra.length > 0) {
+        const albumBadge = document.createElement("span");
+        albumBadge.className = "gallery-album-badge";
+        albumBadge.textContent = `+${item.fotoExtra.length} foto`;
+        info.appendChild(albumBadge);
+      }
       info.appendChild(descEl);
 
       const deleteBtn = document.createElement("button");
@@ -2280,6 +2310,15 @@
               // Il file potrebbe essere già stato rimosso: non blocchiamo l'eliminazione della scheda.
             }
           }
+          if (Array.isArray(item.storagePathExtra)) {
+            for (const p of item.storagePathExtra) {
+              try {
+                await deleteObject(storageRef(storage, p));
+              } catch (e) {
+                // Stesso discorso: un file dell'album già mancante non blocca l'eliminazione.
+              }
+            }
+          }
           galleria = galleria.filter((x) => x.id !== item.id);
           wrap.remove();
         } catch (err) {
@@ -2313,6 +2352,11 @@
     }
     galleriaPreviewImg.src = URL.createObjectURL(file);
     galleriaPreviewWrap.hidden = false;
+  });
+
+  newGalleriaExtraFiles.addEventListener("change", () => {
+    const n = newGalleriaExtraFiles.files.length;
+    galleriaExtraCount.textContent = n > 0 ? `${n} ${n === 1 ? "foto selezionata" : "foto selezionate"} per l'album.` : "";
   });
 
   // Ridimensiona l'immagine nel browser prima di caricarla (max 1600px di
@@ -2353,6 +2397,8 @@
       return;
     }
 
+    const extraFiles = Array.from(newGalleriaExtraFiles.files);
+
     addGalleriaSave.disabled = true;
     addGalleriaSave.innerHTML = '<span class="spinner"></span>Carico...';
     try {
@@ -2364,6 +2410,31 @@
       const url = await getDownloadURL(sRef);
 
       const payload = { titolo, descrizione, foto: url, storagePath: path };
+
+      // Album facoltativo: se sono state selezionate altre foto oltre alla
+      // copertina, le carichiamo una per una (stesso ridimensionamento della
+      // copertina) e salviamo gli URL/i percorsi in due array paralleli, così
+      // la pagina pubblica può mostrare un pulsante "Vedi tutte le foto" e,
+      // in futuro, l'eliminazione può ripulire anche questi file.
+      if (extraFiles.length > 0) {
+        const fotoExtra = [];
+        const storagePathExtra = [];
+        for (let i = 0; i < extraFiles.length; i++) {
+          addGalleriaSave.innerHTML = `<span class="spinner"></span>Carico foto ${i + 2} di ${extraFiles.length + 1}...`;
+          const fileExtra = extraFiles[i];
+          const blobExtra = await resizeImageFile(fileExtra);
+          const nomeSicuroExtra = fileExtra.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const pathExtra = `galleria/${Date.now()}_extra${i}_${nomeSicuroExtra}`;
+          const sRefExtra = storageRef(storage, pathExtra);
+          await uploadBytes(sRefExtra, blobExtra, { contentType: "image/jpeg" });
+          const urlExtra = await getDownloadURL(sRefExtra);
+          fotoExtra.push(urlExtra);
+          storagePathExtra.push(pathExtra);
+        }
+        payload.fotoExtra = fotoExtra;
+        payload.storagePathExtra = storagePathExtra;
+      }
+
       const ref = await addDoc(collection(db, "galleria"), payload);
       galleria.push({ id: ref.id, ...payload });
       renderGalleriaList();
@@ -2371,6 +2442,8 @@
       newGalleriaTitolo.value = "";
       newGalleriaDescrizione.value = "";
       newGalleriaFile.value = "";
+      newGalleriaExtraFiles.value = "";
+      galleriaExtraCount.textContent = "";
       galleriaPreviewWrap.hidden = true;
       addGalleriaForm.hidden = true;
       toggleAddGalleria.textContent = "+ Aggiungi foto";
