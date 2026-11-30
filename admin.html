@@ -856,12 +856,13 @@
             </div>
             <label for="new-galleria-posizione">Posizione della foto nel riquadro</label>
             <select id="new-galleria-posizione">
-              <option value="center" selected>Centro (predefinito)</option>
-              <option value="top">Alto</option>
-              <option value="bottom">Basso</option>
+              <option value="center" selected>Centro (predefinito, ritaglia i bordi)</option>
+              <option value="top">Alto (ritaglia i bordi)</option>
+              <option value="bottom">Basso (ritaglia i bordi)</option>
+              <option value="contain">Foto intera (nessun ritaglio)</option>
             </select>
             <p class="muted" style="font-size:0.78rem; margin:4px 0 0;">
-              Sulla Galleria pubblica la foto viene ritagliata per riempire il riquadro. Se il soggetto o una scritta importante non è al centro, scegli "Alto" o "Basso" per non tagliarla via.
+              Con Centro/Alto/Basso, sulla Galleria pubblica la foto viene ritagliata per riempire tutto il riquadro: se il soggetto o una scritta importante non è al centro, scegli "Alto" o "Basso" per non tagliarla via. Se invece la foto è molto più alta o più larga del riquadro e nessuna delle tre posizioni basta a non tagliare nulla, scegli "Foto intera": si vedrà tutta la foto, senza ritagli, con un piccolo bordo blu sopra/sotto o ai lati dove serve.
             </p>
             <label for="new-galleria-extra-files" style="margin-top:14px;">Altre foto (facoltativo)</label>
             <input type="file" id="new-galleria-extra-files" accept="image/*" multiple>

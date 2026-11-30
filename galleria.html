@@ -104,7 +104,33 @@
     return;
   }
 
-  container.innerHTML = data.galleria
+  // Ordine della Galleria: dall'anno più recente al più vecchio. Le voci non
+  // hanno un campo "data"/"anno" dedicato, ma titolo e descrizione contengono
+  // quasi sempre un anno a 4 cifre (es. "Le Dune, 2024") — lo estraiamo da lì
+  // per ordinare. Una voce senza alcun anno riconoscibile resta in fondo,
+  // nell'ordine in cui è stata caricata.
+  function annoVoce(item) {
+    const testo = `${item.descrizione || ""} ${item.titolo || ""}`;
+    const trovati = testo.match(/\b(19|20)\d{2}\b/g);
+    if (!trovati) return -Infinity;
+    return Math.max(...trovati.map(Number));
+  }
+  const galleria = [...data.galleria].sort((a, b) => annoVoce(b) - annoVoce(a));
+
+  // Stile della copertina: "center"/"top"/"bottom" ritagliano la foto per
+  // riempire il riquadro (background-size:cover) partendo dalla parte
+  // centrale/alta/bassa; "contain" invece mostra la foto per intero, senza
+  // ritagliare nulla (può lasciare una banda vuota sopra/sotto o ai lati,
+  // riempita con il blu scuro del sito).
+  function stileCopertina(item) {
+    const posizione = item.posizioneCopertina || "center";
+    if (posizione === "contain") {
+      return `background-image:url('${item.foto}'); background-size:contain; background-repeat:no-repeat; background-position:center; background-color:var(--navy-deep);`;
+    }
+    return `background-image:url('${item.foto}'); background-size:cover; background-position:${posizione};`;
+  }
+
+  container.innerHTML = galleria
     .map((item, indice) => {
       // Se la voce ha un "album" di altre foto (item.fotoExtra, caricate dal
       // pannello admin insieme alla foto di copertina), mostriamo anche un
@@ -115,9 +141,8 @@
         ? `<button type="button" class="gallery-view-all-btn" data-gallery-index="${indice}">Vedi tutte le foto (${item.fotoExtra.length})</button>`
         : "";
       if (item.foto) {
-        const posizione = item.posizioneCopertina || "center";
         return `
-    <div class="gallery-tile" style="background-image:url('${item.foto}'); background-size:cover; background-position:${posizione};">
+    <div class="gallery-tile" style="${stileCopertina(item)}">
       <div class="txt">
         <h3>${item.titolo}</h3>
         <p>${item.descrizione}</p>
@@ -163,7 +188,7 @@
 
   container.querySelectorAll(".gallery-view-all-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const item = data.galleria[Number(btn.dataset.galleryIndex)];
+      const item = galleria[Number(btn.dataset.galleryIndex)];
       if (item && Array.isArray(item.fotoExtra)) apriLightbox(item);
     });
   });
