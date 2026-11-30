@@ -28,7 +28,7 @@
 <title>Galleria — Golf & Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=63">
+<link rel="stylesheet" href="css/style.css?v=64">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -79,6 +79,13 @@
   </div>
 </div>
 
+<div class="gallery-viewer-overlay" id="gallery-viewer" hidden>
+  <button type="button" class="gallery-viewer-close" id="gallery-viewer-close" aria-label="Chiudi">&times;</button>
+  <button type="button" class="gallery-viewer-nav gallery-viewer-prev" id="gallery-viewer-prev" aria-label="Foto precedente">&#10094;</button>
+  <img class="gallery-viewer-img" id="gallery-viewer-img" src="" alt="">
+  <button type="button" class="gallery-viewer-nav gallery-viewer-next" id="gallery-viewer-next" aria-label="Foto successiva">&#10095;</button>
+</div>
+
 <footer class="site-footer">
   <div class="wrap">
     <span>Golf & Friends — sito del gruppo, gestito tra amici.</span>
@@ -108,8 +115,9 @@
         ? `<button type="button" class="gallery-view-all-btn" data-gallery-index="${indice}">Vedi tutte le foto (${item.fotoExtra.length})</button>`
         : "";
       if (item.foto) {
+        const posizione = item.posizioneCopertina || "center";
         return `
-    <div class="gallery-tile" style="background-image:url('${item.foto}'); background-size:cover; background-position:center;">
+    <div class="gallery-tile" style="background-image:url('${item.foto}'); background-size:cover; background-position:${posizione};">
       <div class="txt">
         <h3>${item.titolo}</h3>
         <p>${item.descrizione}</p>
@@ -139,6 +147,12 @@
     lightboxGrid.innerHTML = item.fotoExtra
       .map((url) => `<img src="${url}" alt="" loading="lazy">`)
       .join("");
+    // Ogni foto della griglia è cliccabile e apre il visualizzatore a schermo
+    // intero (serve soprattutto su smartphone, dove le miniature sono troppo
+    // piccole per vedere i dettagli).
+    lightboxGrid.querySelectorAll("img").forEach((img, i) => {
+      img.addEventListener("click", () => apriViewer(item.fotoExtra, i));
+    });
     lightbox.hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -157,7 +171,60 @@
   lightbox.addEventListener("click", (e) => {
     if (e.target === lightbox) chiudiLightbox();
   });
+
+  // ---- Visualizzatore a schermo intero (click su una foto della griglia) ----
+  const viewer = document.getElementById("gallery-viewer");
+  const viewerImg = document.getElementById("gallery-viewer-img");
+  const viewerClose = document.getElementById("gallery-viewer-close");
+  const viewerPrev = document.getElementById("gallery-viewer-prev");
+  const viewerNext = document.getElementById("gallery-viewer-next");
+  let viewerFoto = [];
+  let viewerIndice = 0;
+
+  function apriViewer(fotoArray, indice) {
+    viewerFoto = fotoArray;
+    viewerIndice = indice;
+    aggiornaViewer();
+    viewer.hidden = false;
+  }
+  function aggiornaViewer() {
+    viewerImg.src = viewerFoto[viewerIndice];
+  }
+  function chiudiViewer() {
+    viewer.hidden = true;
+  }
+  function viewerVai(delta) {
+    if (viewerFoto.length <= 1) return;
+    viewerIndice = (viewerIndice + delta + viewerFoto.length) % viewerFoto.length;
+    aggiornaViewer();
+  }
+
+  viewerClose.addEventListener("click", chiudiViewer);
+  viewerPrev.addEventListener("click", () => viewerVai(-1));
+  viewerNext.addEventListener("click", () => viewerVai(1));
+  viewer.addEventListener("click", (e) => {
+    if (e.target === viewer) chiudiViewer();
+  });
+
+  // Tocco/swipe per passare da una foto all'altra su smartphone
+  let viewerTouchStartX = null;
+  viewer.addEventListener("touchstart", (e) => {
+    viewerTouchStartX = e.changedTouches[0].clientX;
+  });
+  viewer.addEventListener("touchend", (e) => {
+    if (viewerTouchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - viewerTouchStartX;
+    if (Math.abs(dx) > 40) viewerVai(dx > 0 ? -1 : 1);
+    viewerTouchStartX = null;
+  });
+
   document.addEventListener("keydown", (e) => {
+    if (!viewer.hidden) {
+      if (e.key === "Escape") chiudiViewer();
+      if (e.key === "ArrowLeft") viewerVai(-1);
+      if (e.key === "ArrowRight") viewerVai(1);
+      return;
+    }
     if (e.key === "Escape" && !lightbox.hidden) chiudiLightbox();
   });
 })();

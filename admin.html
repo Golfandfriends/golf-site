@@ -6,7 +6,7 @@
 <title>Pannello Admin — Golf & Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=63">
+<link rel="stylesheet" href="css/style.css?v=64">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -160,7 +160,8 @@
   #admin-view label:first-child { margin-top: 0; }
   #admin-view input[type="text"],
   #admin-view input[type="number"],
-  #admin-view input[type="date"] {
+  #admin-view input[type="date"],
+  #admin-view select {
     padding: 11px 14px;
     border: 1px solid var(--blue-line);
     border-radius: var(--radius);
@@ -853,6 +854,15 @@
             <div class="gallery-preview-wrap" id="galleria-preview-wrap" hidden>
               <img id="galleria-preview-img" alt="Anteprima">
             </div>
+            <label for="new-galleria-posizione">Posizione della foto nel riquadro</label>
+            <select id="new-galleria-posizione">
+              <option value="center" selected>Centro (predefinito)</option>
+              <option value="top">Alto</option>
+              <option value="bottom">Basso</option>
+            </select>
+            <p class="muted" style="font-size:0.78rem; margin:4px 0 0;">
+              Sulla Galleria pubblica la foto viene ritagliata per riempire il riquadro. Se il soggetto o una scritta importante non è al centro, scegli "Alto" o "Basso" per non tagliarla via.
+            </p>
             <label for="new-galleria-extra-files" style="margin-top:14px;">Altre foto (facoltativo)</label>
             <input type="file" id="new-galleria-extra-files" accept="image/*" multiple>
             <p class="muted" id="galleria-extra-count" style="font-size:0.78rem; margin:6px 0 0;"></p>
@@ -1011,6 +1021,7 @@
   const newGalleriaTitolo = document.getElementById("new-galleria-titolo");
   const newGalleriaDescrizione = document.getElementById("new-galleria-descrizione");
   const newGalleriaFile = document.getElementById("new-galleria-file");
+  const newGalleriaPosizione = document.getElementById("new-galleria-posizione");
   const newGalleriaExtraFiles = document.getElementById("new-galleria-extra-files");
   const galleriaExtraCount = document.getElementById("galleria-extra-count");
   const galleriaPreviewWrap = document.getElementById("galleria-preview-wrap");
@@ -2409,7 +2420,13 @@
       await uploadBytes(sRef, blob, { contentType: "image/jpeg" });
       const url = await getDownloadURL(sRef);
 
-      const payload = { titolo, descrizione, foto: url, storagePath: path };
+      const payload = {
+        titolo,
+        descrizione,
+        foto: url,
+        storagePath: path,
+        posizioneCopertina: newGalleriaPosizione.value || "center",
+      };
 
       // Album facoltativo: se sono state selezionate altre foto oltre alla
       // copertina, le carichiamo una per una (stesso ridimensionamento della
@@ -2442,6 +2459,7 @@
       newGalleriaTitolo.value = "";
       newGalleriaDescrizione.value = "";
       newGalleriaFile.value = "";
+      newGalleriaPosizione.value = "center";
       newGalleriaExtraFiles.value = "";
       galleriaExtraCount.textContent = "";
       galleriaPreviewWrap.hidden = true;
