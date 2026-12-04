@@ -1989,7 +1989,8 @@
     }
     flightRisultatoEl.innerHTML = flight
       .map((gruppo, i) => {
-        const nomi = gruppo
+        const ids = Array.isArray(gruppo) ? gruppo : gruppo.giocatori || [];
+        const nomi = ids
           .map((id) => {
             const p = players.find((pl) => pl.id === id);
             return p ? p.nome : id;
@@ -2012,7 +2013,11 @@
     }
     const gruppi = [];
     for (let i = 0; i < mischiati.length; i += 4) {
-      gruppi.push(mischiati.slice(i, i + 4));
+      // Ogni gruppo va avvolto in un oggetto { giocatori: [...] }: Firestore
+      // non supporta un array che contiene direttamente altri array
+      // (errore "Nested arrays are not supported" su updateDoc), ma un
+      // array di oggetti (ciascuno con un array al suo interno) va bene.
+      gruppi.push({ giocatori: mischiati.slice(i, i + 4) });
     }
     return gruppi;
   }

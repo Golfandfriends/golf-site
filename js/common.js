@@ -98,7 +98,12 @@ function renderFlightHtml(data, flight) {
   if (!Array.isArray(flight) || flight.length === 0) return "";
   const righe = flight
     .map((gruppo, i) => {
-      const nomi = gruppo.map((id) => playerName(data, id)).join(", ");
+      // Ogni gruppo è salvato come { giocatori: [...] } e non come array
+      // diretto, perché Firestore non supporta array annidati dentro altri
+      // array (un array di array dà errore "Nested arrays are not
+      // supported" su updateDoc).
+      const ids = Array.isArray(gruppo) ? gruppo : gruppo.giocatori || [];
+      const nomi = ids.map((id) => playerName(data, id)).join(", ");
       return `<p class="flight-item"><span class="flight-num">Flight ${i + 1}</span>${nomi}</p>`;
     })
     .join("");
