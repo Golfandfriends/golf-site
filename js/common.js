@@ -65,7 +65,7 @@ async function loadData() {
   // occupare i primi posti in home/calendario al posto di quelli veri.
   const oggi = new Date().toISOString().slice(0, 10);
   const prossimeGare = prossimeSnap.docs
-    .map((d) => d.data())
+    .map((d) => ({ id: d.id, ...d.data() }))
     .filter((g) => (g.data || "") >= oggi)
     .sort((a, b) => (a.data || "").localeCompare(b.data || ""));
 
@@ -173,17 +173,43 @@ function renderGroupLinks(data) {
   });
 }
 
-// Meteo del campo via Open-Meteo (nessuna chiave API richiesta)
+// Fasce orarie mostrate quando si clicca su un giorno nel riquadro Meteo:
+// orari tipici per organizzare un round (mattina/tardo mattino/pranzo/
+// pomeriggio/sera), invece di elencare tutte le 24 ore una per una.
+const METEO_ORE_FASCIA = [8, 11, 14, 17, 20];
+
+// Meteo del campo via Open-Meteo (nessuna chiave API richiesta). Oltre al
+// meteo attuale e ai prossimi 3 giorni, ora scarica anche le previsioni
+// ora per ora (stesso servizio, nessun costo aggiuntivo) così cliccando su
+// un giorno si può mostrare il dettaglio orario di quella sola giornata.
 async function loadMeteo(data) {
   const targets = document.querySelectorAll("[data-meteo]");
   if (targets.length === 0) return;
   const { campoLat, campoLon, campoNome } = data.club;
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${campoLat}&longitude=${campoLon}&current=temperature_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=4`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${campoLat}&longitude=${campoLon}&current=temperature_2m,wind_speed_10m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=4`;
     const res = await fetch(url);
     const meteo = await res.json();
     const desc = weatherCodeToText(meteo.current.weather_code);
     const icon = weatherCodeToIcon(meteo.current.weather_code);
+
+    // Costruisce il riquadro con le fasce orarie di un giorno specifico
+    // (formato "AAAA-MM-GG"), leggendo dallo stesso array meteo.hourly già
+    // scaricato — nessuna chiamata di rete aggiuntiva per ogni click.
+    function dettaglioOrarioHtml(giornoIso) {
+      const righe = METEO_ORE_FASCIA.map((ora) => {
+        const orarioCompleto = `${giornoIso}T${String(ora).padStart(2, "0")}:00`;
+        const i = meteo.hourly.time.indexOf(orarioCompleto);
+        if (i === -1) return "";
+        return `<div class="meteo-ora">
+          <span class="meteo-ora-label">${String(ora).padStart(2, "0")}:00</span>
+          <span class="meteo-ora-val">${weatherCodeToIcon(meteo.hourly.weather_code[i])} ${Math.round(meteo.hourly.temperature_2m[i])}°</span>
+          <span class="meteo-ora-pioggia">pioggia ${meteo.hourly.precipitation_probability[i]}%</span>
+        </div>`;
+      }).join("");
+      return `<div class="meteo-dettaglio-ore">${righe}</div>`;
+    }
+
     targets.forEach((el) => {
       el.innerHTML = `
         <div class="flex" style="justify-content:space-between; align-items:flex-start;">
@@ -200,14 +226,29 @@ async function loadMeteo(data) {
               const d = new Date(day + "T00:00:00");
               const label = d.toLocaleDateString("it-IT", { weekday: "short" });
               const dayIcon = weatherCodeToIcon(meteo.daily.weather_code[i + 1]);
-              return `<div class="stat-tile" style="padding:10px 12px;">
+              return `<div class="stat-tile meteo-giorno" data-giorno="${day}" style="padding:10px 12px;">
                 <span class="num" style="font-size:1.2rem;">${dayIcon} ${Math.round(meteo.daily.temperature_2m_max[i + 1])}°</span>
                 <span class="label">${label} · min ${Math.round(meteo.daily.temperature_2m_min[i + 1])}° · pioggia ${meteo.daily.precipitation_probability_max[i + 1]}%</span>
               </div>`;
             })
             .join("")}
         </div>
+        <div class="meteo-dettaglio-wrap" id="meteo-dettaglio"></div>
       `;
+
+      const dettaglioEl = el.querySelector("#meteo-dettaglio");
+      el.querySelectorAll(".meteo-giorno").forEach((tile) => {
+        tile.addEventListener("click", () => {
+          const giaAperto = tile.classList.contains("meteo-giorno-attivo");
+          el.querySelectorAll(".meteo-giorno").forEach((t) => t.classList.remove("meteo-giorno-attivo"));
+          if (giaAperto) {
+            dettaglioEl.innerHTML = "";
+            return;
+          }
+          tile.classList.add("meteo-giorno-attivo");
+          dettaglioEl.innerHTML = dettaglioOrarioHtml(tile.getAttribute("data-giorno"));
+        });
+      });
     });
   } catch (e) {
     targets.forEach((el) => {

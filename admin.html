@@ -6,7 +6,7 @@
 <title>Pannello Admin — Golf & Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=65">
+<link rel="stylesheet" href="css/style.css?v=66">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -1987,7 +1987,7 @@
       rimuoviFlightBtn.hidden = true;
       return;
     }
-    flightRisultatoEl.innerHTML = flight
+    const righe = flight
       .map((gruppo, i) => {
         const ids = Array.isArray(gruppo) ? gruppo : gruppo.giocatori || [];
         const nomi = ids
@@ -1999,7 +1999,37 @@
         return `<p class="muted" style="margin:4px 0;"><strong>Flight ${i + 1}:</strong> ${nomi}</p>`;
       })
       .join("");
+    flightRisultatoEl.innerHTML =
+      righe +
+      `<div style="margin-top:10px;">
+        <a class="btn btn-whatsapp" href="${testoWhatsappFlight(flight)}" target="_blank" rel="noopener">Condividi su WhatsApp</a>
+      </div>`;
     rimuoviFlightBtn.hidden = false;
+  }
+
+  // Messaggio di condivisione del sorteggio flight: stesso schema già usato
+  // per condividere i risultati di una gara (testoWhatsapp in js/common.js),
+  // ma con il link alla card dell'evento in calendario.html (dove compaiono
+  // pubblicamente i flight), non alla classifica.
+  function testoWhatsappFlight(flight) {
+    const pg = prossime.find((x) => x.id === editingProssimaId);
+    const nomeGara = pg ? pg.nome : "";
+    const dataGara = pg && pg.data ? formatDataBreve(pg.data) : "";
+    const righeTesto = flight
+      .map((gruppo, i) => {
+        const ids = Array.isArray(gruppo) ? gruppo : gruppo.giocatori || [];
+        const nomi = ids
+          .map((id) => {
+            const p = players.find((pl) => pl.id === id);
+            return p ? p.nome : id;
+          })
+          .join(", ");
+        return `Flight ${i + 1}: ${nomi}`;
+      })
+      .join("\n");
+    const link = `https://golf-friends-lignano.netlify.app/calendario.html#prossima-${editingProssimaId}`;
+    const testo = `🏌️ Flight sorteggiati — ${nomeGara}${dataGara ? " (" + dataGara + ")" : ""}\n\n${righeTesto}\n\n${link}`;
+    return `https://wa.me/?text=${encodeURIComponent(testo)}`;
   }
 
   // Mischia (Fisher-Yates) e divide in gruppi da massimo 4 — puramente
