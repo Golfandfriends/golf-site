@@ -848,7 +848,8 @@ table.scorecard tr.pos-ritirato td.pos { color: var(--danger); font-weight: 700;
 .meteo-ora-val {
   font-size: 0.95rem;
 }
-.meteo-ora-pioggia {
+.meteo-ora-pioggia,
+.meteo-ora-vento {
   font-size: 0.68rem;
   color: var(--ink-soft);
 }

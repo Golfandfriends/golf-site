@@ -187,7 +187,7 @@ async function loadMeteo(data) {
   if (targets.length === 0) return;
   const { campoLat, campoLon, campoNome } = data.club;
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${campoLat}&longitude=${campoLon}&current=temperature_2m,wind_speed_10m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=4`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${campoLat}&longitude=${campoLon}&current=temperature_2m,wind_speed_10m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=4`;
     const res = await fetch(url);
     const meteo = await res.json();
     const desc = weatherCodeToText(meteo.current.weather_code);
@@ -205,6 +205,7 @@ async function loadMeteo(data) {
           <span class="meteo-ora-label">${String(ora).padStart(2, "0")}:00</span>
           <span class="meteo-ora-val">${weatherCodeToIcon(meteo.hourly.weather_code[i])} ${Math.round(meteo.hourly.temperature_2m[i])}°</span>
           <span class="meteo-ora-pioggia">pioggia ${meteo.hourly.precipitation_probability[i]}%</span>
+          <span class="meteo-ora-vento">vento ${Math.round(meteo.hourly.wind_speed_10m[i])} km/h</span>
         </div>`;
       }).join("");
       return `<div class="meteo-dettaglio-ore">${righe}</div>`;
