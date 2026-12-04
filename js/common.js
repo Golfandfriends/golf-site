@@ -89,6 +89,22 @@ function playerName(data, id) {
   return p ? p.nome : id;
 }
 
+// Mostra i flight sorteggiati per una prossima gara (array di gruppi di id
+// giocatore, max 4 per gruppo — vedi "Sorteggia i flight" in admin.html,
+// sezione Prossime gare). Ritorna una stringa vuota se non è stato ancora
+// fatto nessun sorteggio per quell'evento, così chi chiama può semplicemente
+// concatenare il risultato senza controlli aggiuntivi.
+function renderFlightHtml(data, flight) {
+  if (!Array.isArray(flight) || flight.length === 0) return "";
+  const righe = flight
+    .map((gruppo, i) => {
+      const nomi = gruppo.map((id) => playerName(data, id)).join(", ");
+      return `<p class="flight-item"><span class="flight-num">Flight ${i + 1}</span>${nomi}</p>`;
+    })
+    .join("");
+  return `<div class="flight-box"><p class="flight-box-title">Flight sorteggiati</p>${righe}</div>`;
+}
+
 function formatDateIt(isoDate) {
   const d = new Date(isoDate + "T00:00:00");
   return d.toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });

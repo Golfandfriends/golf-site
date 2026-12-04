@@ -6,7 +6,7 @@
 <title>Pannello Admin — Golf & Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=64">
+<link rel="stylesheet" href="css/style.css?v=65">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -779,6 +779,24 @@
         </div>
       </section>
 
+      <section class="card" id="presenze-flight-card" hidden style="margin-top:16px;">
+        <div class="card-body">
+          <h3 style="margin:0 0 6px; font-size:1rem;">Presenze e flight</h3>
+          <p class="muted" style="font-size:0.8rem; margin:0 0 12px;">
+            Spunta chi ha confermato la presenza sul sondaggio WhatsApp, poi sorteggia i flight (gruppi
+            casuali da massimo 4 persone). Il risultato appare subito, pubblicamente, su Home e Calendario.
+          </p>
+          <div class="player-list" id="presenze-elenco">
+            <p class="muted" style="padding:14px 0;">Caricamento giocatori...</p>
+          </div>
+          <p class="muted" id="presenze-count" style="font-size:0.8rem; margin:10px 0 0;"></p>
+          <div class="error-msg" id="flight-error"></div>
+          <button type="button" class="btn btn-primary" id="sorteggia-flight-btn" style="width:100%; margin-top:12px;">Sorteggia i flight</button>
+          <div id="flight-risultato" style="margin-top:12px;"></div>
+          <button type="button" class="link-btn danger-outline" id="rimuovi-flight-btn" hidden style="margin-top:8px;">Rimuovi il sorteggio</button>
+        </div>
+      </section>
+
       <div class="ok-msg" id="prossima-save-ok"></div>
       <div class="error-msg" id="prossima-save-error"></div>
 
@@ -1002,6 +1020,16 @@
   const deleteProssimaConfirm = document.getElementById("delete-prossima-confirm");
   const deleteProssimaCancel = document.getElementById("delete-prossima-cancel");
   const deleteProssimaYes = document.getElementById("delete-prossima-yes");
+
+  // ---- Prossime gare: presenze + sorteggio flight ----
+  const presenzeFlightCard = document.getElementById("presenze-flight-card");
+  const presenzeElencoEl = document.getElementById("presenze-elenco");
+  const presenzeCountEl = document.getElementById("presenze-count");
+  const flightErrorEl = document.getElementById("flight-error");
+  const sorteggiaFlightBtn = document.getElementById("sorteggia-flight-btn");
+  const flightRisultatoEl = document.getElementById("flight-risultato");
+  const rimuoviFlightBtn = document.getElementById("rimuovi-flight-btn");
+  let presenzeSelezionate = new Set();
 
   // ---- Giocatori ----
   const giocatoriSearch = document.getElementById("giocatori-search");
@@ -1798,6 +1826,12 @@
 
       row.appendChild(check);
       row.appendChild(nameEl);
+      if (Array.isArray(pg.flight) && pg.flight.length > 0) {
+        const flightBadge = document.createElement("span");
+        flightBadge.className = "gallery-album-badge";
+        flightBadge.textContent = "Flight pronti";
+        row.appendChild(flightBadge);
+      }
       row.appendChild(chevron);
       prossimeElencoEl.appendChild(row);
     });
@@ -1865,7 +1899,7 @@
   navNewProssima.addEventListener("click", () => openProssimaForm(null));
 
   // ---------- Sezione: Prossime gare — form (nuovo / modifica) ----------
-  function openProssimaForm(prossimaId) {
+  async function openProssimaForm(prossimaId) {
     editingProssimaId = prossimaId;
     prossimaDupWarned = false;
     prossimaSaveError.textContent = "";
@@ -1876,6 +1910,11 @@
     deleteProssimaYes.textContent = "Sì, elimina";
     submitBtn.disabled = false;
     submitBtn.textContent = prossimaId ? "Salva modifiche" : "Salva evento";
+    // Le presenze/il sorteggio hanno senso solo per un evento già salvato
+    // (serve un id Firestore su cui scrivere) — per un evento nuovo restano
+    // nascoste finché non viene salvato almeno una prima volta.
+    presenzeFlightCard.hidden = !prossimaId;
+    flightErrorEl.textContent = "";
 
     if (prossimaId) {
       const pg = prossime.find((x) => x.id === prossimaId);
@@ -1895,7 +1934,133 @@
     }
 
     showView("prossima-form");
+
+    if (prossimaId) {
+      presenzeElencoEl.innerHTML = `<p class="muted" style="padding:14px 0;">Caricamento giocatori...</p>`;
+      await ensurePlayersLoaded();
+      const pg = prossime.find((x) => x.id === prossimaId);
+      renderPresenzeElenco(pg);
+    }
   }
+
+  function renderPresenzeElenco(pg) {
+    presenzeSelezionate = new Set(Array.isArray(pg && pg.presenze) ? pg.presenze : []);
+    presenzeElencoEl.innerHTML = "";
+    if (players.length === 0) {
+      presenzeElencoEl.innerHTML = `<p class="muted" style="padding:14px 0;">Nessun giocatore in elenco.</p>`;
+    } else {
+      players.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "player-row";
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.className = "row-check";
+        check.checked = presenzeSelezionate.has(p.id);
+        check.addEventListener("change", () => {
+          if (check.checked) presenzeSelezionate.add(p.id);
+          else presenzeSelezionate.delete(p.id);
+          aggiornaContatorePresenze();
+        });
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "pname";
+        nameEl.textContent = p.nome;
+
+        row.appendChild(check);
+        row.appendChild(nameEl);
+        presenzeElencoEl.appendChild(row);
+      });
+    }
+    aggiornaContatorePresenze();
+    renderFlightRisultato(pg && pg.flight);
+  }
+
+  function aggiornaContatorePresenze() {
+    const n = presenzeSelezionate.size;
+    presenzeCountEl.textContent = n === 0 ? "Nessuno selezionato." : `${n} presente${n === 1 ? "" : "i"} selezionati.`;
+  }
+
+  function renderFlightRisultato(flight) {
+    if (!Array.isArray(flight) || flight.length === 0) {
+      flightRisultatoEl.innerHTML = "";
+      rimuoviFlightBtn.hidden = true;
+      return;
+    }
+    flightRisultatoEl.innerHTML = flight
+      .map((gruppo, i) => {
+        const nomi = gruppo
+          .map((id) => {
+            const p = players.find((pl) => pl.id === id);
+            return p ? p.nome : id;
+          })
+          .join(", ");
+        return `<p class="muted" style="margin:4px 0;"><strong>Flight ${i + 1}:</strong> ${nomi}</p>`;
+      })
+      .join("");
+    rimuoviFlightBtn.hidden = false;
+  }
+
+  // Mischia (Fisher-Yates) e divide in gruppi da massimo 4 — puramente
+  // casuale, nessun altro criterio (handicap, gare precedenti, ecc.), come
+  // confermato esplicitamente da Andrea.
+  function sorteggiaGruppi(ids) {
+    const mischiati = [...ids];
+    for (let i = mischiati.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mischiati[i], mischiati[j]] = [mischiati[j], mischiati[i]];
+    }
+    const gruppi = [];
+    for (let i = 0; i < mischiati.length; i += 4) {
+      gruppi.push(mischiati.slice(i, i + 4));
+    }
+    return gruppi;
+  }
+
+  sorteggiaFlightBtn.addEventListener("click", async () => {
+    flightErrorEl.textContent = "";
+    if (!editingProssimaId) return;
+    const presenti = [...presenzeSelezionate];
+    if (presenti.length === 0) {
+      flightErrorEl.textContent = "Seleziona almeno un giocatore presente prima di sorteggiare.";
+      return;
+    }
+    const flight = sorteggiaGruppi(presenti);
+    sorteggiaFlightBtn.disabled = true;
+    sorteggiaFlightBtn.innerHTML = '<span class="spinner"></span>Sorteggio...';
+    try {
+      await updateDoc(doc(db, "prossimeGare", editingProssimaId), { presenze: presenti, flight });
+      const idx = prossime.findIndex((x) => x.id === editingProssimaId);
+      if (idx !== -1) {
+        prossime[idx].presenze = presenti;
+        prossime[idx].flight = flight;
+      }
+      renderFlightRisultato(flight);
+      if (prossimeListInitialized) renderProssimeList();
+    } catch (err) {
+      flightErrorEl.textContent = "Errore nel sorteggio: " + err.message;
+    } finally {
+      sorteggiaFlightBtn.disabled = false;
+      sorteggiaFlightBtn.textContent = "Sorteggia i flight";
+    }
+  });
+
+  rimuoviFlightBtn.addEventListener("click", async () => {
+    flightErrorEl.textContent = "";
+    if (!editingProssimaId) return;
+    rimuoviFlightBtn.disabled = true;
+    try {
+      await updateDoc(doc(db, "prossimeGare", editingProssimaId), { flight: [] });
+      const idx = prossime.findIndex((x) => x.id === editingProssimaId);
+      if (idx !== -1) prossime[idx].flight = [];
+      renderFlightRisultato([]);
+      if (prossimeListInitialized) renderProssimeList();
+    } catch (err) {
+      flightErrorEl.textContent = "Errore: " + err.message;
+    } finally {
+      rimuoviFlightBtn.disabled = false;
+    }
+  });
 
   async function saveProssima() {
     prossimaSaveError.textContent = "";
@@ -1934,7 +2099,12 @@
       if (editingProssimaId) {
         await updateDoc(doc(db, "prossimeGare", editingProssimaId), payload);
         const idx = prossime.findIndex((x) => x.id === editingProssimaId);
-        if (idx !== -1) prossime[idx] = { id: editingProssimaId, ...payload };
+        // Importante: unire con la voce esistente (non sostituirla del tutto)
+        // altrimenti si perderebbero localmente "presenze"/"flight" (il
+        // sorteggio dei flight, vedi sezione dedicata) finché non si ricarica
+        // la pagina — su Firestore restano comunque intatti, updateDoc non
+        // tocca i campi non inclusi nel payload.
+        if (idx !== -1) prossime[idx] = { ...prossime[idx], ...payload };
       } else {
         const ref = await addDoc(collection(db, "prossimeGare"), payload);
         prossime.push({ id: ref.id, ...payload });

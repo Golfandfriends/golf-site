@@ -777,6 +777,36 @@ table.scorecard tr.pos-ritirato td.pos { color: var(--danger); font-weight: 700;
   letter-spacing: -0.01em;
 }
 
+/* ---------- Flight sorteggiati (Home + Calendario) ---------- */
+.flight-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--blue-line);
+}
+.flight-box-title {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.flight-item {
+  margin: 3px 0;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+.flight-num {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--rolex-green);
+  color: #fbe6ad;
+  border-radius: 999px;
+}
+
 .empty-state {
   border: 1px dashed var(--blue-line);
   border-radius: var(--radius);
