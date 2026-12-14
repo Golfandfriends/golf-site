@@ -2035,19 +2035,38 @@
   // Mischia (Fisher-Yates) e divide in gruppi da massimo 4 — puramente
   // casuale, nessun altro criterio (handicap, gare precedenti, ecc.), come
   // confermato esplicitamente da Andrea.
+  //
+  // La divisione in gruppi NON riempie semplicemente a 4 lasciando l'avanzo
+  // in un ultimo gruppo piccolo (es. 6 persone → 4+2): calcola invece il
+  // numero minimo di gruppi necessari (al massimo 4 a testa) e distribuisce
+  // le persone nel modo più equilibrato possibile tra quei gruppi, così la
+  // differenza tra un gruppo e l'altro è sempre al massimo di una persona
+  // (6 → 3+3, 7 → 4+3, 9 → 3+3+3, 11 → 4+4+3, ecc.) — su richiesta esplicita
+  // di Andrea dopo aver notato un sorteggio 4+2 con 6 presenti.
   function sorteggiaGruppi(ids) {
     const mischiati = [...ids];
     for (let i = mischiati.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [mischiati[i], mischiati[j]] = [mischiati[j], mischiati[i]];
     }
+    const n = mischiati.length;
+    if (n === 0) return [];
+    const numGruppi = Math.ceil(n / 4);
+    const base = Math.floor(n / numGruppi);
+    const resto = n % numGruppi;
     const gruppi = [];
-    for (let i = 0; i < mischiati.length; i += 4) {
+    let indice = 0;
+    for (let g = 0; g < numGruppi; g++) {
+      // I primi "resto" gruppi hanno una persona in più (base+1 invece di
+      // base), così il totale torna esatto senza mai superare le 4 persone
+      // e senza lasciare un gruppo isolato più piccolo degli altri.
+      const dimensione = g < resto ? base + 1 : base;
       // Ogni gruppo va avvolto in un oggetto { giocatori: [...] }: Firestore
       // non supporta un array che contiene direttamente altri array
       // (errore "Nested arrays are not supported" su updateDoc), ma un
       // array di oggetti (ciascuno con un array al suo interno) va bene.
-      gruppi.push({ giocatori: mischiati.slice(i, i + 4) });
+      gruppi.push({ giocatori: mischiati.slice(indice, indice + dimensione) });
+      indice += dimensione;
     }
     return gruppi;
   }
