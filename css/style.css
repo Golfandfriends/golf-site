@@ -240,7 +240,7 @@ button:focus-visible {
   padding: 56px 0 32px;
 }
 .hero h1 {
-  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-size: clamp(1.7rem, 3.6vw, 2.3rem);
   max-width: 24ch;
 }
 .hero p.lede {
@@ -339,10 +339,10 @@ table.scorecard {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 table.scorecard th, table.scorecard td {
-  padding: 9px 10px;
+  padding: 11px 10px;
   text-align: left;
   border-bottom: 1px solid var(--blue-line);
 }
@@ -417,7 +417,7 @@ table.scorecard tr.pos-ritirato td.pos { color: var(--danger); font-weight: 700;
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.92rem;
+  font-size: 1.02rem;
 }
 .leaderboard thead th {
   background: var(--navy-deep);
@@ -502,7 +502,7 @@ table.scorecard tr.pos-ritirato td.pos { color: var(--danger); font-weight: 700;
 @media (max-width: 640px) {
   .col-optional { display: none; }
   table.scorecard td, table.scorecard th,
-  .leaderboard td, .leaderboard th { padding: 8px 8px; font-size: 0.82rem; }
+  .leaderboard td, .leaderboard th { padding: 9px 8px; font-size: 0.88rem; }
   .premio-thumb { width: 20px; height: 20px; }
 }
 
@@ -530,10 +530,10 @@ table.scorecard tr.pos-ritirato td.pos { color: var(--danger); font-weight: 700;
   color: var(--ink-soft);
 }
 .mrow-main { flex: 1; min-width: 0; }
-.mrow-nome { font-size: 0.95rem; line-height: 1.25; }
-.mrow-sub { font-size: 0.74rem; font-weight: 500; color: #3d4a5c; margin-top: 2px; }
+.mrow-nome { font-size: 1.05rem; line-height: 1.25; }
+.mrow-sub { font-size: 0.76rem; font-weight: 500; color: #3d4a5c; margin-top: 2px; }
 .mrow-side { text-align: right; flex-shrink: 0; }
-.mrow-netto { font-size: 1.25rem; font-weight: 700; color: var(--navy-deep); line-height: 1; }
+.mrow-netto { font-size: 1.4rem; font-weight: 700; color: var(--navy-deep); line-height: 1; }
 .mrow-premio { margin-top: 4px; }
 
 /* Stat tiles in cima a Statistiche: compatte, sfondo verde Rolex */
@@ -659,10 +659,10 @@ table.scorecard tr.pos-ritirato td.pos { color: var(--danger); font-weight: 700;
   font-weight: 700;
   margin-bottom: 12px;
 }
-.player-card h3 { font-size: 1.05rem; margin-bottom: 2px; }
+.player-card h3 { font-size: 1.15rem; margin-bottom: 2px; }
 .player-card .hcp {
   font-family: var(--font-mono);
-  font-size: 1.3rem;
+  font-size: 1.45rem;
   color: var(--rolex-green);
 }
 .player-card .sub { font-size: 0.78rem; color: var(--ink-soft); }
