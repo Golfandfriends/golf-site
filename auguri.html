@@ -8,27 +8,11 @@
   var role = localStorage.getItem(ROLE_KEY);
   if (role !== 'player' && role !== 'admin') {
     location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.search));
-  } else {
-    window.addEventListener('DOMContentLoaded', function(){
-      var btn = document.createElement('a');
-      btn.href = '#';
-      btn.textContent = role === 'admin' ? 'Esci (admin)' : 'Esci';
-      btn.setAttribute('style','position:fixed;bottom:12px;right:12px;background:#001e3c;color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;font-family:Inter,sans-serif;text-decoration:none;z-index:9999;opacity:0.85;');
-      btn.onclick = function(e){
-        e.preventDefault();
-        localStorage.removeItem(ROLE_KEY);
-        location.href='login.html';
-      };
-      document.body.appendChild(btn);
-    });
   }
 })();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Buon Natale — Golf & Friends</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=68">
 <link rel="icon" href="img/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -36,68 +20,98 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Golf & Friends">
 <style>
-  .auguri-wrap { max-width: 420px; margin: 0 auto; text-align: center; }
-  .auguri-video {
+  html, body {
+    margin: 0;
+    padding: 0;
     width: 100%;
-    border-radius: 16px;
-    display: block;
-    margin: 0 auto 24px;
-    box-shadow: 0 10px 30px rgba(0,30,60,0.18);
+    height: 100%;
     background: #001e3c;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .auguri-video {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    background: #001e3c;
+  }
+  .auguri-caption {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+    text-align: center;
+    background: linear-gradient(180deg, rgba(0,30,60,0) 0%, rgba(0,30,60,0.75) 100%);
+    pointer-events: none;
+  }
+  .auguri-caption h1 {
+    margin: 0;
+    color: #fff;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+  }
+  .auguri-top {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 5;
+  }
+  .auguri-pill {
+    background: rgba(0,30,60,0.55);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    backdrop-filter: blur(4px);
+    border: none;
+    cursor: pointer;
   }
 </style>
 </head>
-<body class="turf-bg">
+<body>
 
-<nav class="site-nav">
-  <div class="wrap">
-    <a class="brand" href="index.html"><img src="img/logo.svg" class="brand-icon" alt="Golf &amp; Friends"></a>
-    <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Apri menu" aria-expanded="false">
-      <span class="nav-toggle-bars"><span></span><span></span><span></span></span>
-      <span class="nav-toggle-label">Menu</span>
-    </button>
-    <div class="nav-links" id="nav-links">
-      <a href="index.html">Home</a>
-      <a href="classifica.html">Classifica gare</a>
-      <a href="calendario.html">Calendario</a>
-      <a href="money-list.html">Money List</a>
-      <a href="premi.html">Tab Premi</a>
-      <a href="giocatori.html">Giocatori</a>
-      <a href="statistiche.html">Statistiche</a>
-      <a href="galleria.html">Galleria</a>
-      <a href="statuto.html">Statuto</a>
-      <a href="archivio.html">Archivio</a>
-    </div>
-  </div>
-</nav>
+<video class="auguri-video" id="auguri-video" src="img/auguri-natale.mp4" autoplay muted loop playsinline webkit-playsinline></video>
 
-<header class="hero" style="padding-bottom:12px;">
-  <div class="wrap">
-    <span class="eyebrow" style="font-size:1.05rem; letter-spacing:0.08em; font-weight:700;">Golf Club Lignano · dal 2015</span>
-    <h1 style="font-size:2.2rem;">Buon Natale a tutti! 🎄</h1>
-  </div>
-</header>
+<div class="auguri-top">
+  <a class="auguri-pill" href="index.html">← Sito</a>
+  <button type="button" class="auguri-pill" id="audio-btn">🔇 Audio</button>
+</div>
 
-<main class="wrap">
-  <section class="card">
-    <div class="card-body" style="padding:32px 20px;">
-      <div class="auguri-wrap">
-        <video class="auguri-video" src="img/auguri-natale.mp4" controls playsinline preload="metadata"></video>
-        <p style="margin:0; font-size:1.05rem; font-weight:600; color:var(--navy-deep);">
-          Buon Natale a tutti! ⛳🎅
-        </p>
-      </div>
-    </div>
-  </section>
-</main>
+<div class="auguri-caption">
+  <h1>Buon Natale a tutti! 🎄</h1>
+</div>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <span>Golf & Friends — sito del gruppo, gestito tra amici.</span>
-    <span>Buone feste! 🎄</span>
-  </div>
-</footer>
+<script>
+(function(){
+  var video = document.getElementById('auguri-video');
+  var btn = document.getElementById('audio-btn');
+  var unmuted = false;
 
-<script src="js/common.js?v=56"></script>
+  // Alcuni browser richiedono comunque una chiamata esplicita a play()
+  var tryPlay = function(){ video.play().catch(function(){}); };
+  tryPlay();
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) tryPlay();
+  });
+
+  btn.addEventListener('click', function(){
+    unmuted = !unmuted;
+    video.muted = !unmuted;
+    btn.textContent = unmuted ? '🔊 Audio' : '🔇 Audio';
+    tryPlay();
+  });
+})();
+</script>
+
 </body>
 </html>
