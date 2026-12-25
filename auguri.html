@@ -58,11 +58,7 @@
     position: fixed;
     top: calc(14px + env(safe-area-inset-top));
     left: 14px;
-    right: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    z-index: 5;
+    z-index: 6;
   }
   .auguri-pill {
     background: rgba(0,30,60,0.55);
@@ -76,39 +72,82 @@
     border: none;
     cursor: pointer;
   }
+  .play-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: rgba(0,30,60,0.45);
+    cursor: pointer;
+    transition: opacity 0.35s ease;
+  }
+  .play-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .play-button {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  }
+  .play-button svg {
+    width: 34px;
+    height: 34px;
+    margin-left: 4px;
+  }
+  .play-overlay p {
+    margin: 0;
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-align: center;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    padding: 0 24px;
+  }
 </style>
 </head>
 <body>
 
-<video class="auguri-video" id="auguri-video" src="img/auguri-natale.mp4" autoplay muted loop playsinline webkit-playsinline></video>
+<video class="auguri-video" id="auguri-video" src="img/auguri-natale.mp4" muted loop playsinline webkit-playsinline autoplay></video>
 
 <div class="auguri-top">
   <a class="auguri-pill" href="index.html">← Sito</a>
-  <button type="button" class="auguri-pill" id="audio-btn">🔇 Audio</button>
 </div>
 
 <div class="auguri-caption">
   <h1>Buon Natale a tutti! 🎄</h1>
 </div>
 
+<div class="play-overlay" id="play-overlay">
+  <div class="play-button">
+    <svg viewBox="0 0 24 24" fill="#001e3c"><path d="M8 5v14l11-7z"/></svg>
+  </div>
+  <p>Tocca per vedere gli auguri<br>con l'audio</p>
+</div>
+
 <script>
 (function(){
   var video = document.getElementById('auguri-video');
-  var btn = document.getElementById('audio-btn');
-  var unmuted = false;
+  var overlay = document.getElementById('play-overlay');
 
-  // Alcuni browser richiedono comunque una chiamata esplicita a play()
-  var tryPlay = function(){ video.play().catch(function(){}); };
-  tryPlay();
-  document.addEventListener('visibilitychange', function(){
-    if (!document.hidden) tryPlay();
-  });
+  var tryMutedPlay = function(){ video.play().catch(function(){}); };
+  tryMutedPlay();
 
-  btn.addEventListener('click', function(){
-    unmuted = !unmuted;
-    video.muted = !unmuted;
-    btn.textContent = unmuted ? '🔊 Audio' : '🔇 Audio';
-    tryPlay();
+  overlay.addEventListener('click', function(){
+    overlay.classList.add('hidden');
+    video.muted = false;
+    try { video.currentTime = 0; } catch (e) {}
+    video.play().catch(function(){});
+    setTimeout(function(){ overlay.remove(); }, 400);
   });
 })();
 </script>
